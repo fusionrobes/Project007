@@ -11,7 +11,7 @@ window.OneSignalDeferred.push(async function(OneSignal) {
   });
   const button=document.getElementById("enableNotifications");
   const msg=document.getElementById("notificationMsg");
-  if(button)button.onclick=async()=>{try{msg.textContent="Opening notification permission…";await OneSignal.Slidedown.promptPush();msg.textContent="Complete the notification prompt, then allow notifications in your browser.";}catch(e){msg.textContent="Could not open notification prompt: "+(e?.message||e);}};
+  if(button)button.onclick=async()=>{try{const supported=OneSignal.Notifications.isPushSupported();if(!supported){msg.textContent="Push notifications are not supported in this browser context. Open Project 007 in Chrome.";return;}if(Notification.permission==="granted"){msg.textContent="Browser permission is already allowed. Checking OneSignal subscription…";await OneSignal.User.PushSubscription.optIn();msg.textContent="Browser permission is allowed. OneSignal subscription request sent; we will verify delivery next.";return;}if(Notification.permission==="denied"){msg.textContent="Chrome is blocking notifications for this site. Open Chrome site settings for fusionrobes.github.io, set Notifications to Allow, then return here.";return;}msg.textContent="Requesting browser notification permission…";await OneSignal.Notifications.requestPermission();msg.textContent=Notification.permission==="granted"?"Notifications allowed by the browser. Checking subscription…": "No permission prompt was completed. Check Chrome site settings for this site.";if(Notification.permission==="granted")await OneSignal.User.PushSubscription.optIn();}catch(e){msg.textContent="Notification setup failed: "+(e?.message||e);}};
 });
 </script>
 </head><body>
