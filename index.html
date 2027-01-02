@@ -115,7 +115,7 @@ async function renderUpcomingTasks(){
  const checkinDone=!!(todayEntry&&todayEntry.stone!=null)||baselineDays.some(x=>x.stone!=null);
  const measuresDone=baselineDays.some(x=>x.waist!=null&&x.chest!=null&&x.arm!=null);
  add('checkin','Morning check-in','Weigh in and record sleep, energy and yesterday’s alcohol.',at(9),'daily',checkinDone);
- add('morningbp','Morning blood pressure','Sit quietly for five minutes, then take two upper-arm readings.',at(7,10),'health',readings.some(x=>{const h=Number(x.dateTime.slice(11,13));return h>=6&&h<12}));
+ add('morningbp','Morning blood pressure','Sit quietly for five minutes, then take two upper-arm readings.',at(7,10),'health',readings.some(x=>Number(x.dateTime.slice(11,13))<17));
  add('eveningbp','Evening blood pressure','Take your evening upper-arm reading around 8pm.',at(20),'health',readings.some(x=>Number(x.dateTime.slice(11,13))>=17));
  if(day===6){
   add('measures','Saturday measurements','Record waist, chest and arm before breakfast.',at(10),'daily',measuresDone);
