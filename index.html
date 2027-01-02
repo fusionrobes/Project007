@@ -7,9 +7,7 @@
 window.OneSignalDeferred = window.OneSignalDeferred || [];
 window.OneSignalDeferred.push(async function(OneSignal) {
   await OneSignal.init({
-    appId: "77404dfe-6a94-4aa3-8870-d98395b8c6a7",
-    serviceWorkerPath: "/Project007/onesignal/OneSignalSDKWorker.js",
-    serviceWorkerParam: { scope: "/Project007/onesignal/" }
+    appId: "77404dfe-6a94-4aa3-8870-d98395b8c6a7"
   });
   const button=document.getElementById("enableNotifications");
   const msg=document.getElementById("notificationMsg");
