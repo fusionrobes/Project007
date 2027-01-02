@@ -101,11 +101,11 @@ function num(id){let v=$(id).value;return v===''?null:Number(v)}
 $('addExercise').onclick=()=>{let name=$('exercise').value.trim();if(!name)return;let ex={name,weight:num('exWeight'),sets:num('exSets'),reps:$('exReps').value};pending.push(ex);if(!data.library.includes(name))data.library.push(name);$('pendingExercises').textContent=pending.map(x=>x.name+' · '+(x.weight??'—')+'kg · '+x.sets+' sets · reps '+x.reps).join(' | ');$('exercise').value='';$('exWeight').value='';$('exReps').value=''};
 $('saveActivity').onclick=()=>{if(!$('aDate').value)return;data.activities.push({date:$('aDate').value,type:$('aType').value,duration:num('aDuration'),distance:num('aDistance'),notes:$('aNotes').value,exercises:pending});pending=[];$('pendingExercises').textContent='';save();$('aDuration').value='';$('aDistance').value='';$('aNotes').value=''};
 function localDate(d=new Date()){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
-function renderUpcomingTasks(){
- const now=new Date(),date=localDate(now),hour=now.getHours(),day=now.getDay();
+async function renderUpcomingTasks(){
+ const now=new Date(),date=localDate(now),day=now.getDay();
  const todayEntry=data.days.find(x=>x.date===date);
  const readings=(data.bpReadings||[]).filter(x=>x.dateTime&&x.dateTime.slice(0,10)===date);
- const photosPromise=photosAll();
+ const photos=await photosAll();
  const tasks=[];
  const add=(id,title,detail,due,go,done)=>{if(!done)tasks.push({id,title,detail,due,go,late:now.getTime()>due.getTime()})};
  const at=(h,m=0)=>{const x=new Date(now);x.setHours(h,m,0,0);return x};
@@ -115,18 +115,14 @@ function renderUpcomingTasks(){
  if(day===6){
   add('measures','Saturday measurements','Record waist, chest and arm before breakfast.',at(10),'daily',!!(todayEntry&&todayEntry.waist!=null&&todayEntry.chest!=null&&todayEntry.arm!=null));
   if(now.getDate()<=7){
-   photosPromise.then(ps=>{const month=date.slice(0,7),views=new Set(ps.filter(p=>p.date&&p.date.startsWith(month)).map(p=>p.view));const missing=['Front','Side','Rear'].filter(v=>!views.has(v));if(missing.length){const t=tasks.find(x=>x.id==='photos');if(t)t.detail='Take your monthly '+missing.join(', ').toLowerCase()+' progress photos.';}paintTasks();});
-   add('photos','Monthly progress photos','Take front, side and rear progress photos.',at(11),'daily',false);
+   const month=date.slice(0,7),views=new Set(photos.filter(p=>p.date&&p.date.startsWith(month)).map(p=>p.view));
+   const missing=['Front','Side','Rear'].filter(v=>!views.has(v));
+   add('photos','Monthly progress photos',missing.length?'Take your monthly '+missing.join(', ').toLowerCase()+' progress photos.':'All three monthly views are saved.',at(11),'daily',missing.length===0);
   }
  }
  tasks.sort((a,b)=>a.due-b.due);
- window.project007Tasks=tasks;
- paintTasks();
- function paintTasks(){
-  const list=window.project007Tasks||[];
-  $('taskList').innerHTML=list.length?list.slice(0,4).map(t=>'<div class="listrow"><b>'+esc(t.title)+'</b><div class="muted">'+esc(t.detail)+'</div><div class="actions"><span class="muted">'+(t.late?'Overdue · ':'Due ')+t.due.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})+'</span><button class="btn primary" data-task-go="'+t.go+'">'+(t.go==='health'?'Record BP':'Open check-in')+'</button></div></div>').join(''):'<div class="listrow">All caught up. Your next scheduled reminder is tomorrow morning.</div>';
-  $('taskList').querySelectorAll('[data-task-go]').forEach(b=>b.onclick=()=>tab(b.dataset.taskGo));
- }
+ $('taskList').innerHTML=tasks.length?tasks.slice(0,4).map(t=>'<div class="listrow"><b>'+esc(t.title)+'</b><div class="muted">'+esc(t.detail)+'</div><div class="actions"><span class="muted">'+(t.late?'Overdue · ':'Due ')+t.due.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})+'</span><button class="btn primary" data-task-go="'+t.go+'">'+(t.go==='health'?'Record BP':'Open check-in')+'</button></div></div>').join(''):'<div class="listrow">All caught up. Your next scheduled reminder is tomorrow morning.</div>';
+ $('taskList').querySelectorAll('[data-task-go]').forEach(b=>b.onclick=()=>tab(b.dataset.taskGo));
 }
 function render(){let ds=data.days,acts=data.activities;let last=ds.at(-1);renderJanuaryTargets();renderUpcomingTasks();$('homeWeight').textContent=last&&last.stone!=null?(last.stone+'st '+(last.pounds??0)+'lb'):'—';$('homeWaist').textContent=last?.waist!=null?last.waist+' cm':'—';$('homeActivities').textContent=acts.length;$('homeDays').textContent=ds.length;$('recent').innerHTML=ds.slice(-4).reverse().map(d=>'<div class="listrow">'+d.date+' · '+(d.stone!=null?d.stone+'st '+(d.pounds??0)+'lb':'Weight —')+' · Alcohol '+(d.alcohol??'—')+' units</div>').join('')||'No entries yet.';$('activityList').innerHTML=acts.slice().reverse().slice(0,15).map(a=>'<div class="listrow"><b>'+a.date+' · '+a.type+'</b><div class="muted">'+(a.duration??'—')+' min · '+(a.distance??'—')+' km '+(a.exercises?.length?' · '+a.exercises.map(e=>e.name+' ('+e.weight+'kg × '+e.sets+' sets)').join(', '):'')+'</div></div>').join('')||'No activities yet.';$('library').textContent=data.library.join(' · ')||'No exercises yet.';$('exerciseList').innerHTML=data.library.map(x=>'<option value="'+esc(x)+'">').join('');renderComparison();renderPhotos();let month=ds.filter(d=>d.date.startsWith(today().slice(0,7)));$('monthSummary').textContent=month.length?month.length+' check-ins this month. Latest recorded weight: '+(last?.stone??'—')+' st '+(last?.pounds??'—')+' lb.':'No check-ins this month yet.';renderHomeBP()}
 function renderJanuaryTargets(){const ds=data.days;const now=new Date();const start=new Date(now);start.setHours(0,0,0,0);const monday=new Date(start);monday.setDate(start.getDate()-((start.getDay()+6)%7));const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');const from=iso(monday),to=new Date(monday);to.setDate(to.getDate()+7);const until=iso(to);const week=data.activities.filter(a=>a.date>=from&&a.date<until);const strength=week.filter(a=>a.type==='Gym — strength').length;const cardio=week.filter(a=>a.type==='Gym — cardio').length;const cycling=week.filter(a=>a.type==='Outdoor cycling'||a.type==='Turbo trainer').length;$('targetStrength').textContent=strength+' / 2';$('targetCardio').textContent=cardio+' / 1';$('targetCycling').textContent=cycling+' / 2';const jan=data.days.filter(d=>d.date.startsWith('2027-01')&&d.alcohol===0);$('targetAlcohol').textContent=jan.length+' / 31';$('targetAlcoholNote').textContent='Recorded alcohol-free days · '+data.days.filter(d=>d.date.startsWith('2027-01')&&d.alcohol!=null).length+' January alcohol entries';const base=84.82,latest=ds.filter(d=>d.stone!=null).at(-1);if(latest){const w=kg(latest);$('targetWeightProgress').textContent='Baseline 13 st 5 lb · Latest '+fmtWeight(w)+' · '+(w<=83.82&&w>=82.82?'Within target range':w>83.82?fmtWeight(w-83.82)+' above target range': 'Below target range');}else{$('targetWeightProgress').textContent='Baseline 84.82 kg · Add a weight check-in to track progress.'}}
@@ -142,7 +138,7 @@ function renderBP(){const arr=data.bpReadings||[];$('bpHistory').innerHTML=arr.s
 
 const dbp=new Promise((resolve,reject)=>{let r=indexedDB.open('project007_photos',1);r.onupgradeneeded=()=>r.result.createObjectStore('photos',{keyPath:'id'});r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)});
 async function photosAll(){let db=await dbp;return new Promise((res,rej)=>{let r=db.transaction('photos').objectStore('photos').getAll();r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
-$('savePhoto').onclick=async()=>{let f=$('photoFile').files[0];if(!f){alert('Choose a photo first.');return}let db=await dbp;let rec={id:crypto.randomUUID(),date:$('photoDate').value,view:$('photoView').value,blob:f};await new Promise((res,rej)=>{let t=db.transaction('photos','readwrite');t.objectStore('photos').add(rec);t.oncomplete=res;t.onerror=()=>rej(t.error)});$('photoFile').value='';renderPhotos();queueCloudBackup()};
+$('savePhoto').onclick=async()=>{let f=$('photoFile').files[0];if(!f){alert('Choose a photo first.');return}let db=await dbp;let rec={id:crypto.randomUUID(),date:$('photoDate').value,view:$('photoView').value,blob:f};await new Promise((res,rej)=>{let t=db.transaction('photos','readwrite');t.objectStore('photos').add(rec);t.oncomplete=res;t.onerror=()=>rej(t.error)});$('photoFile').value='';renderPhotos();renderUpcomingTasks();queueCloudBackup()};
 async function renderPhotos(){try{let p=await photosAll();$('photos').innerHTML=p.sort((a,b)=>b.date.localeCompare(a.date)).map(x=>'<div class="listrow">'+x.date+' · '+x.view+'<br><img class="photo" src="'+URL.createObjectURL(x.blob)+'"></div>').join('')||'<p class="muted">No photos saved yet.</p>'}catch(e){}}
 $('export').onclick=async()=>{let ps=await photosAll(),arr=[];for(let p of ps){let b=await blob64(p.blob);arr.push({id:p.id,date:p.date,view:p.view,data:b,type:p.blob.type})}let out={format:'project007-backup-v1',exportedAt:new Date().toISOString(),data,photos:arr};let blob=new Blob([JSON.stringify(out)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='Project007-backup-'+today()+'.json';a.click();URL.revokeObjectURL(url);$('backupMsg').textContent='Backup exported.'};
 function blob64(blob){return new Promise((res,rej)=>{let r=new FileReader();r.onload=()=>res(r.result.split(',')[1]);r.onerror=rej;r.readAsDataURL(blob)})}
