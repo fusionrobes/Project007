@@ -62,8 +62,8 @@ $('cloudPreview').onclick=async()=>{
     const firstDay=days.length?JSON.stringify(days[0],null,2):'No daily records';
     const firstActivity=activities.length?JSON.stringify(activities[0],null,2):'No activities';
     const latestBP=bps.length?JSON.stringify(bps[bps.length-1],null,2):'No blood pressure readings';
-    const photoList=photos.map((p,i)=>(i+1)+'. '+(p.view||'Photo')+' · '+(p.date||'date not recorded')+' · '+(photoChecks[i].type)+' · '+(photoChecks[i].bytes/1024).toFixed(0)+' KB').join('\\n');
-    $('cloudRestorePreview').textContent='READ-ONLY BACKUP PREVIEW\\nBackup date: '+new Date(rows[0].created_at).toLocaleString()+'\\n'+days.length+' daily records · '+activities.length+' activities · '+bps.length+' BP readings · '+photos.length+' photos ('+(photoBytes/1024).toFixed(0)+' KB validated)'+dateRange+'\\n\\nFirst daily record:\\n'+firstDay+'\\n\\nFirst activity:\\n'+firstActivity+'\\n\\nLatest BP reading:\\n'+latestBP+'\\n\\nPhotos:\\n'+(photoList||'No photos')+'\\n\\nYour current device data has not been changed.';
+    const photoList=photos.map((p,i)=>(i+1)+'. '+(p.view||'Photo')+' · '+(p.date||'date not recorded')+' · '+(photoChecks[i].type)+' · '+(photoChecks[i].bytes/1024).toFixed(0)+' KB').join('\n');
+    $('cloudRestorePreview').textContent='READ-ONLY BACKUP PREVIEW\nBackup date: '+new Date(rows[0].created_at).toLocaleString()+'\n'+days.length+' daily records · '+activities.length+' activities · '+bps.length+' BP readings · '+photos.length+' photos ('+(photoBytes/1024).toFixed(0)+' KB validated)'+dateRange+'\n\nFirst daily record:\n'+firstDay+'\n\nFirst activity:\n'+firstActivity+'\n\nLatest BP reading:\n'+latestBP+'\n\nPhotos:\n'+(photoList||'No photos')+'\n\nYour current device data has not been changed.';
     $('cloudRestore').disabled=false;
   }catch(e){pendingCloudRestore=null;$('cloudRestorePreview').textContent='Could not check cloud backup: '+(e.message||e)}
 };
