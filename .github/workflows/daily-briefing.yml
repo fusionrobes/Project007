@@ -16,7 +16,7 @@ jobs:
     steps:
       - name: Send 7am UK briefing through OneSignal
         env:
-          ONESIGNAL_APP_ID: ${{ secrets.ONESIGNAL_APP_ID }}
+          ONESIGNAL_APP_ID: 77404dfe-6a94-4aa3-8870-d98395b8c6a7
           ONESIGNAL_REST_API_KEY: ${{ secrets.ONESIGNAL_REST_API_KEY }}
         run: |
           set -euo pipefail
