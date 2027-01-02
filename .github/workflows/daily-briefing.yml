@@ -5,8 +5,6 @@ on:
     # Run at 07:00 and 08:00 UTC; the local-hour guard selects 07:00 UK time.
     - cron: "0 7,8 * * *"
   workflow_dispatch:
-  push:
-    branches: [main]
 
 permissions:
   contents: read
@@ -22,9 +20,13 @@ jobs:
         run: |
           set -euo pipefail
           HOUR="$(TZ=Europe/London date +%H)"
+          if [ "$HOUR" != "07" ]; then
+            echo "Not 07:00 in the UK; skipping this UTC run."
+            exit 0
+          fi
           DAY="$(TZ=Europe/London date +%u)"
           DAY_OF_MONTH="$(TZ=Europe/London date +%-d)"
-          MESSAGE="REMOTE TEST: If you can read this, the Project 007 remote OneSignal push reached your phone."
+          MESSAGE="Project 007 — morning check-in: weigh in after the toilet and before breakfast; record sleep, energy and yesterday's alcohol. Take your morning blood pressure around 7:10am after sitting quietly for 5 minutes. Take your evening blood pressure around 8pm."
 
           if [ "$DAY" = "6" ]; then
             MESSAGE="$MESSAGE Saturday: also measure waist, chest and arm before breakfast."
@@ -41,4 +43,4 @@ jobs:
             --url "https://api.onesignal.com/notifications" \
             --header "Authorization: Key $ONESIGNAL_REST_API_KEY" \
             --header "Content-Type: application/json" \
-            --data "$(jq -n --arg app_id "$ONESIGNAL_APP_ID" --arg message "$MESSAGE" '{app_id:$app_id, include_subscription_ids:["f2be2192-9a61-456f-8b61-3cc5682300ce"], headings:{en:"Project 007 — REMOTE PUSH TEST"}, contents:{en:$message}}')"
+            --data "$(jq -n --arg app_id "$ONESIGNAL_APP_ID" --arg message "$MESSAGE" '{app_id:$app_id, include_subscription_ids:["f2be2192-9a61-456f-8b61-3cc5682300ce"], headings:{en:"Project 007 — 7am briefing"}, contents:{en:$message}}')"
