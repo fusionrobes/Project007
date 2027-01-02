@@ -4,7 +4,7 @@ on:
   schedule:
     # GitHub Actions uses UTC. Run at both 07:00 and 08:00 UTC so the
     # local-hour guard below skips the non-matching UTC run.
-    - cron: "45 7,8 * * *"
+    - cron: "0 8 * * *"
   workflow_dispatch:
 
 permissions:
@@ -14,15 +14,15 @@ jobs:
   send-briefing:
     runs-on: ubuntu-latest
     steps:
-      - name: Send 7am UK briefing through OneSignal
+      - name: Send temporary 8am UK notification test through OneSignal
         env:
           ONESIGNAL_APP_ID: 77404dfe-6a94-4aa3-8870-d98395b8c6a7
           ONESIGNAL_REST_API_KEY: ${{ secrets.ONESIGNAL_REST_API_KEY }}
         run: |
           set -euo pipefail
           HOUR="$(TZ=Europe/London date +%H)"
-          if [ "$HOUR" != "07" ]; then
-            echo "Not 07:00 in the UK; skipping this UTC run."
+          if [ "$HOUR" != "08" ]; then
+            echo "Not 08:00 in the UK; skipping this UTC run."
             exit 0
           fi
 
@@ -45,4 +45,4 @@ jobs:
             --url "https://api.onesignal.com/notifications" \
             --header "Authorization: Key $ONESIGNAL_REST_API_KEY" \
             --header "Content-Type: application/json" \
-            --data "$(jq -n --arg app_id "$ONESIGNAL_APP_ID" --arg message "$MESSAGE" '{app_id:$app_id, included_segments:["Subscribed Users"], headings:{en:"Project 007 — 7am briefing"}, contents:{en:$message}}')"
+            --data "$(jq -n --arg app_id "$ONESIGNAL_APP_ID" --arg message "$MESSAGE" '{app_id:$app_id, included_segments:["Subscribed Users"], headings:{en:"Project 007 — 8am notification test"}, contents:{en:$message}}')"
