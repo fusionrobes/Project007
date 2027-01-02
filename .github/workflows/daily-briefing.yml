@@ -3,8 +3,8 @@ name: Project 007 daily briefing
 on:
   schedule:
     # GitHub Actions uses UTC. Run at both 07:00 and 08:00 UTC so the
-    # 07:00 Europe/London briefing follows UK daylight-saving changes.
-    - cron: "0 7,8 * * *"
+    # local-hour guard below skips the non-matching UTC run.
+    - cron: "45 7,8 * * *"
   workflow_dispatch:
 
 permissions:
