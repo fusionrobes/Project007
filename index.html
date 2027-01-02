@@ -54,8 +54,13 @@ $('cloudPreview').onclick=async()=>{
     if(backup.format!=='project007-backup-v1'||!backup.data)throw Error('The latest cloud file is not a recognised Project 007 backup.');
     pendingCloudRestore=backup;
     const days=backup.data.days||[],activities=backup.data.activities||[],bps=backup.data.bpReadings||[],photos=backup.photos||[];
-    $('cloudRestorePreview').textContent='Backup checked successfully · '+new Date(rows[0].created_at).toLocaleString()+' · '+days.length+' daily records · '+activities.length+' activities · '+bps.length+' BP readings · '+photos.length+' photos. Your current device data has not been changed.';
-    if(confirm('Cloud backup verified. Restore it to this device now? This replaces the records and photos currently stored on this device. Choose Cancel to leave everything untouched.')){
+    if(!Array.isArray(days)||!Array.isArray(activities)||!Array.isArray(bps)||!Array.isArray(photos))throw Error('Backup contents have an unexpected structure.');
+    const photoChecks=photos.map(p=>{if(!p||typeof p.data!=='string'||!p.id)throw Error('A photo entry is incomplete.');const raw=atob(p.data);if(!raw.length)throw Error('A photo file is empty.');return {id:p.id,bytes:raw.length,type:p.type||'image/jpeg'};});
+    const dateList=days.map(d=>d.date).filter(Boolean).sort();
+    const dateRange=dateList.length?' · dates '+dateList[0]+' to '+dateList[dateList.length-1]:'';
+    const photoBytes=photoChecks.reduce((n,p)=>n+p.bytes,0);
+    $('cloudRestorePreview').textContent='Backup checked successfully · '+new Date(rows[0].created_at).toLocaleString()+' · '+days.length+' daily records · '+activities.length+' activities · '+bps.length+' BP readings · '+photos.length+' photos ('+(photoBytes/1024).toFixed(0)+' KB validated)'+dateRange+'. Current device data unchanged.';
+    if(confirm('Cloud backup contents passed the read-only check. Restore it to this device now? This replaces the records and photos currently stored on this device. Choose Cancel to leave everything untouched.')){
       await restoreCloudBackup(pendingCloudRestore);
     }
   }catch(e){pendingCloudRestore=null;$('cloudRestorePreview').textContent='Could not check cloud backup: '+(e.message||e)}
